@@ -173,12 +173,6 @@ impl Tab {
         buffer.set_style_scheme(theme::scheme(&config.editor.style_scheme).as_ref());
         let view = sourceview5::View::with_buffer(&buffer);
         view.add_css_class("nib-editor");
-        // At HiDPI a hinted glyph can extend past GTK's redraw bounds,
-        // leaving a row of pixels behind when the text moves or is erased.
-        if let Ok(mut options) = gtk::cairo::FontOptions::new() {
-            options.set_hint_style(gtk::cairo::HintStyle::None);
-            view.set_font_options(Some(&options));
-        }
         view.set_top_margin(12);
         view.set_bottom_margin(12);
         view.set_tab_width(4);

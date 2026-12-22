@@ -76,17 +76,20 @@ fn enum_setting(settings: &gtk::Settings, key: &str, nick: &str) -> Option<glib:
     glib::EnumClass::with_type(property.value_type())?.to_value_by_nick(nick)
 }
 
-/// GTK's automatic mode ignores per-widget font options. Keep its fractional
-/// metrics when switching to manual mode, and respect an existing manual setup.
+/// Hinted glyphs can extend past GTK's redraw bounds at fractional scales.
+/// Set hinting before any widget loads a font. A view override is too late
+/// when the interface and editor share the same font and size.
 fn configure_font_rendering(settings: &gtk::Settings) {
     const KEY: &str = "gtk-font-rendering";
     if let Some(manual) = enum_setting(settings, KEY, "manual")
         && let Some((_, mode)) = glib::EnumValue::from_value(&settings.property_value(KEY))
         && mode.nick() == "automatic"
     {
+        // Keep automatic mode's fractional metrics.
         settings.set_property(KEY, manual);
         settings.set_gtk_hint_font_metrics(false);
     }
+    settings.set_gtk_xft_hinting(0);
 }
 
 fn prefer_dark(settings: &gtk::Settings, dark: bool) {

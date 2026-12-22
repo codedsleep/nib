@@ -43,7 +43,13 @@ session() {
 one() {
     local name=$1 out="$artifacts/$1"
     case $name in
-        redraw) session "$name" "$out" --config '[editor]\nfont = "Adwaita Mono 11"\n' -- "$vault" ;;
+        redraw)
+            # Reproduce the desktop and editor sharing a font and size.
+            mkdir -p "$out/config/gtk-4.0"
+            printf '[Settings]\ngtk-font-name=Adwaita Mono 11\n' >"$out/config/gtk-4.0/settings.ini"
+            session "$name" "$out" --env XDG_CONFIG_DIRS="$out/config" \
+                --config '[editor]\nfont = "Adwaita Mono 11"\n' -- "$vault"
+            ;;
         listcont)
             session "$name" "$out-en" --env LANG=en_GB.UTF-8 -- "$vault" || return 1
             # de_DE is not installed here; LANGUAGE still selects German strings.
