@@ -70,10 +70,39 @@ pub fn restyle_reading(config: &nib_core::settings::Config) {
     crate::reading::restyle(scheme(&config.editor.style_scheme).as_ref());
 }
 
+/// Look up newer GTK settings at runtime to keep supporting GTK 4.14.
+fn enum_setting(settings: &gtk::Settings, key: &str, nick: &str) -> Option<glib::Value> {
+    let property = settings.find_property(key)?;
+    glib::EnumClass::with_type(property.value_type())?.to_value_by_nick(nick)
+}
+
+/// GTK's automatic mode ignores per-widget font options. Keep its fractional
+/// metrics when switching to manual mode, and respect an existing manual setup.
+fn configure_font_rendering(settings: &gtk::Settings) {
+    const KEY: &str = "gtk-font-rendering";
+    if let Some(manual) = enum_setting(settings, KEY, "manual")
+        && let Some((_, mode)) = glib::EnumValue::from_value(&settings.property_value(KEY))
+        && mode.nick() == "automatic"
+    {
+        settings.set_property(KEY, manual);
+        settings.set_gtk_hint_font_metrics(false);
+    }
+}
+
+fn prefer_dark(settings: &gtk::Settings, dark: bool) {
+    const KEY: &str = "gtk-interface-color-scheme";
+    if let Some(scheme) = enum_setting(settings, KEY, if dark { "dark" } else { "light" }) {
+        settings.set_property(KEY, scheme);
+    } else {
+        settings.set_gtk_application_prefer_dark_theme(dark);
+    }
+}
+
 /// Dark is the standard look; a theme without a dark variant is used as it is.
 fn follow_desktop(display: &gtk::gdk::Display) {
     let settings = gtk::Settings::for_display(display);
-    settings.set_gtk_application_prefer_dark_theme(true);
+    configure_font_rendering(&settings);
+    prefer_dark(&settings, true);
     if std::env::var_os("GTK_THEME").is_some() {
         return;
     }
@@ -90,7 +119,7 @@ fn follow_desktop(display: &gtk::gdk::Display) {
         return;
     };
     if theme.native_gtk4 {
-        settings.set_gtk_application_prefer_dark_theme(theme.dark_variant);
+        prefer_dark(&settings, theme.dark_variant);
         if named.is_some() {
             settings.set_gtk_theme_name(Some(&name));
         }
@@ -121,7 +150,7 @@ fn follow_desktop(display: &gtk::gdk::Display) {
         return;
     }
     log::info!("theme {name} has no GTK 4 part; using its GTK 3 colours");
-    settings.set_gtk_application_prefer_dark_theme(false);
+    prefer_dark(&settings, false);
     settings.set_gtk_theme_name(Some(NO_THEME));
     gtk::style_context_add_provider_for_display(
         display,

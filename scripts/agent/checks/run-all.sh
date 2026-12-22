@@ -43,6 +43,7 @@ session() {
 one() {
     local name=$1 out="$artifacts/$1"
     case $name in
+        redraw) session "$name" "$out" --config '[editor]\nfont = "Adwaita Mono 11"\n' -- "$vault" ;;
         listcont)
             session "$name" "$out-en" --env LANG=en_GB.UTF-8 -- "$vault" || return 1
             # de_DE is not installed here; LANGUAGE still selects German strings.

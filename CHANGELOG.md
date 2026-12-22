@@ -8,6 +8,10 @@ All notable changes to nib are documented here, following Keep a Changelog.
 
 - `install.sh` downloads public releases with curl and can be piped into bash; the GitHub CLI is no longer needed.
 
+### Fixed
+
+- Editing or moving text at 150% display scaling could leave stray pixels in the source editor.
+
 ## [0.2.1] - 2026-10-17
 
 ### Added
