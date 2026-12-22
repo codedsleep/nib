@@ -2,7 +2,7 @@
 
 All notable changes to nib are documented here, following Keep a Changelog.
 
-## [Unreleased]
+## [0.2.2] - 2026-12-22
 
 ### Changed
 
